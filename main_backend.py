@@ -75,8 +75,10 @@ async def verify(req: Request):
         raise HTTPException(status_code=401, detail="invalid_token")
 
     try:
-        roles = _discord_member_roles(discord_user_id)
+        roles = await asyncio.to_thread(_discord_member_roles, discord_user_id)
     except RuntimeError:
+        return JSONResponse({"allowed": False, "reason": "discord_auth_failed"}, status_code=503)
+    except requests.RequestException:
         return JSONResponse({"allowed": False, "reason": "discord_auth_failed"}, status_code=503)
 
     allowed = PREMIUM_ROLE_ID in roles
